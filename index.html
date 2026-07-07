@@ -205,11 +205,13 @@ function extractRecipeFromJsonLdObjects(objects,sourceUrl){
   for(const obj of objects){node=findRecipeNode(obj);if(node)break;}
   if(!node)return null;
   const yieldVal=asArray(node.recipeYield).map(decodeEntities).filter(Boolean);
+  let authorVal=decodeEntities(firstString(asArray(node.author)[0]&&(asArray(node.author)[0].name||node.author))||'');
+  if(/^https?:\/\//i.test(authorVal))authorVal='';// @id reference, not a real name
   return{
     title:decodeEntities(firstString(node.name))||'Untitled recipe',
     description:decodeEntities(firstString(node.description)||''),
     image:firstString(node.image),
-    author:decodeEntities(firstString(asArray(node.author)[0]&&(asArray(node.author)[0].name||node.author))||''),
+    author:authorVal,
     prepTime:parseDuration(node.prepTime),cookTime:parseDuration(node.cookTime),totalTime:parseDuration(node.totalTime),
     recipeYield:yieldVal[0]||'',
     ingredients:asArray(node.recipeIngredient||node.ingredients).map(decodeEntities).filter(Boolean),
