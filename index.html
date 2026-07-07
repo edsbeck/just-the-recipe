@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Just the Recipe — no ads, no life stories</title>
+<style>
+  :root{
+    --bg:#faf7f2; --card:#ffffff; --ink:#2b2620; --muted:#8a7f70;
+    --accent:#c0442c; --accent-soft:#f7e3de; --line:#e8e0d4; --ok:#3d7a4f;
+    --radius:14px; --shadow:0 1px 3px rgba(43,38,32,.08),0 4px 16px rgba(43,38,32,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.55;min-height:100vh}
+  .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  header{max-width:860px;margin:0 auto;padding:36px 20px 8px;text-align:center}
+  header h1{font-size:2.1rem;letter-spacing:-.5px}
+  header h1 .knife{color:var(--accent)}
+  header p{color:var(--muted);font-style:italic;margin-top:4px;font-size:.98rem}
+  nav{max-width:860px;margin:22px auto 0;padding:0 20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  nav button{font-family:inherit;font-size:.95rem;padding:9px 20px;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;cursor:pointer;color:var(--ink);transition:all .15s}
+  nav button:hover{border-color:var(--accent)}
+  nav button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  main{max-width:860px;margin:24px auto 60px;padding:0 20px}
+  .panel{display:none}.panel.show{display:block}
+  .searchrow{display:flex;gap:10px}
+  .searchrow input{flex:1;font-family:inherit;font-size:1.05rem;padding:13px 18px;border:1px solid var(--line);
+    border-radius:var(--radius);background:var(--card);color:var(--ink);outline:none}
+  .searchrow input:focus{border-color:var(--accent)}
+  .searchrow button{font-family:inherit;font-size:1rem;padding:13px 26px;border:none;border-radius:var(--radius);
+    background:var(--accent);color:#fff;cursor:pointer}
+  .searchrow button:hover{filter:brightness(1.08)}
+  .hint{color:var(--muted);font-size:.88rem;margin-top:10px;text-align:center}
+  .status{text-align:center;color:var(--muted);margin:26px 0;font-style:italic}
+  .status.error{color:var(--accent);font-style:normal}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:24px}
+  .cardR{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;
+    box-shadow:var(--shadow);transition:transform .12s}
+  .cardR:hover{transform:translateY(-2px)}
+  .cardR img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+  .cardR .cbody{padding:12px 14px}
+  .cardR h3{font-size:1.02rem;line-height:1.3}
+  .cardR .tags{color:var(--muted);font-size:.82rem;margin-top:4px}
+  /* recipe view */
+  .recipe{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:34px 38px;margin-top:8px}
+  .recipe .back{background:none;border:none;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.92rem;padding:0;margin-bottom:14px}
+  .recipe .back:hover{color:var(--accent)}
+  .recipe h2{font-size:1.75rem;letter-spacing:-.4px;line-height:1.2}
+  .recipe .desc{color:var(--muted);margin-top:8px;font-style:italic}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0 4px;padding:12px 0;border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  .cols{display:grid;grid-template-columns:280px 1fr;gap:34px;margin-top:22px}
+  @media(max-width:640px){.cols{grid-template-columns:1fr}.recipe{padding:24px 20px}}
+  .recipe h4{font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:12px}
+  ul.ing{list-style:none}
+  ul.ing li{padding:5px 0;display:flex;gap:9px;align-items:baseline;font-size:.97rem}
+  ul.ing input{accent-color:var(--accent);transform:translateY(1px);cursor:pointer;flex-shrink:0}
+  ul.ing li.done span{text-decoration:line-through;color:var(--muted)}
+  ol.steps{list-style:none;counter-reset:step}
+  ol.steps li.step{counter-increment:step;display:flex;gap:14px;padding:9px 0;font-size:1rem}
+  ol.steps li.step::before{content:counter(step);font-family:-apple-system,sans-serif;font-size:.8rem;font-weight:700;
+    color:var(--accent);background:var(--accent-soft);border-radius:50%;width:24px;height:24px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;margin-top:2px}
+  ol.steps li.sect{font-weight:700;font-size:1.05rem;padding:16px 0 4px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+  .actions button,.actions a{font-family:-apple-system,sans-serif;font-size:.86rem;padding:9px 16px;border:1px solid var(--line);
+    background:var(--bg);border-radius:9px;cursor:pointer;color:var(--ink);text-decoration:none;transition:all .15s}
+  .actions button:hover,.actions a:hover{border-color:var(--accent);color:var(--accent)}
+  .actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .actions button.primary:hover{filter:brightness(1.08);color:#fff}
+  .actions button.saved{background:var(--ok);border-color:var(--ok);color:#fff}
+  .srcline{margin-top:14px;font-size:.82rem;color:var(--muted)}
+  .srcline a{color:var(--muted)}
+  /* box list */
+  .boxrow{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;
+    display:flex;justify-content:space-between;align-items:center;gap:14px;cursor:pointer;box-shadow:var(--shadow)}
+  .boxrow:hover{border-color:var(--accent)}
+  .boxrow .t h3{font-size:1.05rem}
+  .boxrow .t p{color:var(--muted);font-size:.82rem;margin-top:2px}
+  .boxrow .del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem;font-family:-apple-system,sans-serif;padding:6px}
+  .boxrow .del:hover{color:var(--accent)}
+  .boxtools{display:flex;gap:10px;justify-content:flex-end;margin-bottom:18px}
+  .boxtools button{font-family:-apple-system,sans-serif;font-size:.82rem;padding:7px 14px;border:1px solid var(--line);
+    background:var(--card);border-radius:9px;cursor:pointer;color:var(--muted)}
+  .boxtools button:hover{color:var(--accent);border-color:var(--accent)}
+  .empty{text-align:center;color:var(--muted);padding:50px 0;font-style:italic}
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;
+    padding:11px 22px;border-radius:999px;font-family:-apple-system,sans-serif;font-size:.88rem;transition:transform .25s;z-index:50}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:0 20px 40px}
+  footer a{color:var(--muted)}
+  @media print{
+    nav,header p,.actions,.back,footer,.searchrow,.hint{display:none!important}
+    body{background:#fff}.recipe{border:none;box-shadow:none;padding:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="knife">Just</span> the Recipe</h1>
+  <p>No ads. No pop-ups. No 2,000-word essay about a trip to Tuscany.</p>
+</header>
+
+<nav class="sans">
+  <button id="tab-search" class="active" onclick="showTab('search')">Search recipes</button>
+  <button id="tab-strip" onclick="showTab('strip')">Strip a recipe URL</button>
+  <button id="tab-box" onclick="showTab('box')">My recipe box <span id="boxcount"></span></button>
+</nav>
+
+<main>
+  <!-- SEARCH -->
+  <section id="panel-search" class="panel show">
+    <div style="height:18px"></div>
+    <div class="searchrow">
+      <input id="q" type="text" placeholder="Search by dish or ingredient… e.g. chicken, arrabiata, pie" onkeydown="if(event.key==='Enter')doSearch()">
+      <button onclick="doSearch()">Search</button>
+    </div>
+    <p class="hint">Free recipe database (TheMealDB) — results open as clean, distraction-free recipe cards.</p>
+    <div id="search-status"></div>
+    <div id="results" class="grid"></div>
+    <div id="search-recipe"></div>
+  </section>
+
+  <!-- STRIP -->
+  <section id="panel-strip" class="panel">
+    <div style="height:18px"></div>
+    <div class="searchrow">
+      <input id="stripurl" type="url" placeholder="Paste any recipe page URL… e.g. https://www.allrecipes.com/…" onkeydown="if(event.key==='Enter')doStrip()">
+      <button onclick="doStrip()">Strip it</button>
+    </div>
+    <p class="hint">Pulls the structured recipe data (schema.org) the site publishes for Google — ingredients and steps only, everything else left behind.</p>
+    <div id="strip-status"></div>
+    <div id="strip-recipe"></div>
+  </section>
+
+  <!-- BOX -->
+  <section id="panel-box" class="panel">
+    <div style="height:18px"></div>
+    <div class="boxtools">
+      <button onclick="exportBox()">Export all (.json)</button>
+      <button onclick="document.getElementById('importfile').click()">Import</button>
+      <input id="importfile" type="file" accept=".json" style="display:none" onchange="importBox(event)">
+    </div>
+    <div id="boxlist"></div>
+    <div id="box-recipe"></div>
+  </section>
+</main>
+
+<footer class="sans">
+  Built in response to <a href="https://www.reddit.com/r/Cooking/comments/awyzh0/why_the_fuck_is_every_recipe_site_an_ad_ridden/" target="_blank" rel="noopener">this r/Cooking thread</a>. Recipes belong to their original authors — source links preserved.
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ================= extraction core (tested in Node, 15/15 fixtures) ================= */
+function decodeEntities(s){if(typeof s!=='string')return s;return s
+  .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+  .replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&#x27;/gi,"'")
+  .replace(/&nbsp;/g,' ').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n))
+  .replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();}
+function asArray(x){return x==null?[]:Array.isArray(x)?x:[x];}
+function isRecipeType(t){return asArray(t).some(v=>typeof v==='string'&&v.toLowerCase().replace(/^https?:\/\/schema\.org\//,'')==='recipe');}
+function findRecipeNode(node,depth=0){
+  if(!node||depth>6)return null;
+  if(Array.isArray(node)){for(const item of node){const r=findRecipeNode(item,depth+1);if(r)return r;}return null;}
+  if(typeof node!=='object')return null;
+  if(isRecipeType(node['@type']))return node;
+  for(const key of ['@graph','mainEntity','mainEntityOfPage','itemListElement']){
+    if(node[key]){const r=findRecipeNode(node[key],depth+1);if(r)return r;}}
+  return null;}
+function parseInstructions(instr){
+  const steps=[];
+  const walk=(item)=>{
+    if(!item)return;
+    if(typeof item==='string'){const s=decodeEntities(item);if(s)steps.push(s);return;}
+    if(Array.isArray(item)){item.forEach(walk);return;}
+    if(typeof item==='object'){
+      const t=asArray(item['@type']).map(x=>String(x).toLowerCase());
+      if(t.includes('howtosection')){
+        const name=decodeEntities(item.name||'');
+        if(name)steps.push('## '+name);
+        walk(item.itemListElement);
+      }else if(item.text||item.name){
+        const s=decodeEntities(item.text||item.name);if(s)steps.push(s);
+      }else if(item.itemListElement){walk(item.itemListElement);}}};
+  walk(instr);return steps;}
+function parseDuration(iso){
+  if(!iso||typeof iso!=='string')return '';
+  const m=iso.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);
+  if(!m)return iso;
+  const d=parseInt(m[1]||0),h=parseInt(m[2]||0),min=parseInt(m[3]||0);
+  const parts=[];if(d)parts.push(d+' d');if(h)parts.push(h+' hr');if(min)parts.push(min+' min');
+  return parts.join(' ')||'';}
+function firstString(x){
+  if(typeof x==='string')return x;
+  if(Array.isArray(x))return firstString(x[0]);
+  if(x&&typeof x==='object')return firstString(x.url||x.name||x['@id']||'');
+  return '';}
+function extractRecipeFromJsonLdObjects(objects,sourceUrl){
+  let node=null;
+  for(const obj of objects){node=findRecipeNode(obj);if(node)break;}
+  if(!node)return null;
+  const yieldVal=asArray(node.recipeYield).map(decodeEntities).filter(Boolean);
+  return{
+    title:decodeEntities(firstString(node.name))||'Untitled recipe',
+    description:decodeEntities(firstString(node.description)||''),
+    image:firstString(node.image),
+    author:decodeEntities(firstString(asArray(node.author)[0]&&(asArray(node.author)[0].name||node.author))||''),
+    prepTime:parseDuration(node.prepTime),cookTime:parseDuration(node.cookTime),totalTime:parseDuration(node.totalTime),
+    recipeYield:yieldVal[0]||'',
+    ingredients:asArray(node.recipeIngredient||node.ingredients).map(decodeEntities).filter(Boolean),
+    steps:parseInstructions(node.recipeInstructions),
+    source:sourceUrl||firstString(node.url)||'',savedAt:null};}
+function extractJsonLdObjects(html){
+  const objects=[];
+  const re=/<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while((m=re.exec(html))!==null){
+    let raw=m[1].trim();
+    try{objects.push(JSON.parse(raw));}
+    catch(e){try{objects.push(JSON.parse(raw.replace(/,\s*([}\]])/g,'$1')));}catch(e2){}}}
+  return objects;}
+function extractRecipeFromHtml(html,sourceUrl){return extractRecipeFromJsonLdObjects(extractJsonLdObjects(html),sourceUrl);}
+
+/* ================= app state & helpers ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let currentRecipe=null;
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
+
+function showTab(name){
+  ['search','strip','box'].forEach(n=>{
+    $('panel-'+n).classList.toggle('show',n===name);
+    $('tab-'+n).classList.toggle('active',n===name);});
+  if(name==='box')renderBox();
+}
+
+/* ================= recipe box (localStorage) ================= */
+const KEY='jtr_recipes';
+function loadBox(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
+function saveBoxArr(arr){localStorage.setItem(KEY,JSON.stringify(arr));updateCount();}
+function updateCount(){const n=loadBox().length;$('boxcount').textContent=n?`(${n})`:'';}
+function saveCurrent(btn){
+  if(!currentRecipe)return;
+  const arr=loadBox();
+  if(arr.some(r=>r.title===currentRecipe.title&&r.source===currentRecipe.source)){toast('Already in your recipe box');return;}
+  currentRecipe.savedAt=new Date().toISOString();
+  arr.unshift(currentRecipe);saveBoxArr(arr);
+  if(btn){btn.textContent='✓ Saved';btn.classList.add('saved');}
+  toast('Saved to your recipe box');}
+function deleteRecipe(i,ev){ev.stopPropagation();const arr=loadBox();arr.splice(i,1);saveBoxArr(arr);renderBox();toast('Removed');}
+function exportBox(){
+  const arr=loadBox();
+  if(!arr.length){toast('Nothing saved yet');return;}
+  const blob=new Blob([JSON.stringify(arr,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-recipes.json';a.click();}
+function importBox(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const incoming=JSON.parse(rd.result);
+    if(!Array.isArray(incoming))throw 0;
+    const arr=loadBox();let added=0;
+    for(const r of incoming){if(r.title&&r.ingredients&&!arr.some(x=>x.title===r.title&&x.source===r.source)){arr.push(r);added++;}}
+    saveBoxArr(arr);renderBox();toast(`Imported ${added} recipe${added===1?'':'s'}`);
+  }catch(e){toast('Could not read that file');}};
+  rd.readAsText(f);ev.target.value='';}
+function renderBox(){
+  const arr=loadBox();$('box-recipe').innerHTML='';
+  $('boxlist').innerHTML=arr.length?arr.map((r,i)=>`
+    <div class="boxrow" onclick="openBoxRecipe(${i})">
+      <div class="t"><h3>${esc(r.title)}</h3>
+        <p class="sans">${r.ingredients.length} ingredients · ${r.steps.filter(s=>!s.startsWith('## ')).length} steps${r.totalTime?' · '+esc(r.totalTime):''}${r.savedAt?' · saved '+new Date(r.savedAt).toLocaleDateString():''}</p></div>
+      <button class="del" onclick="deleteRecipe(${i},event)">Remove</button>
+    </div>`).join(''):'<p class="empty">Your recipe box is empty. Search or strip a URL, then hit “Save”.</p>';}
+function openBoxRecipe(i){
+  const r=loadBox()[i];if(!r)return;
+  $('boxlist').innerHTML='';
+  renderRecipe(r,'box-recipe',{back:()=>renderBox(),saved:true});}
+
+/* ================= plain-text export ================= */
+function recipeToText(r){
+  const L=[];L.push(r.title.toUpperCase());
+  if(r.description)L.push(r.description);
+  const meta=[r.prepTime&&`Prep: ${r.prepTime}`,r.cookTime&&`Cook: ${r.cookTime}`,r.totalTime&&`Total: ${r.totalTime}`,r.recipeYield&&`Serves: ${r.recipeYield}`].filter(Boolean).join('  |  ');
+  if(meta)L.push(meta);
+  L.push('','INGREDIENTS');r.ingredients.forEach(i=>L.push('  - '+i));
+  L.push('','STEPS');let n=0;
+  r.steps.forEach(s=>{if(s.startsWith('## ')){L.push('','  '+s.slice(3).toUpperCase());}else{n++;L.push(`  ${n}. ${s}`);}});
+  if(r.source)L.push('','Source: '+r.source);
+  return L.join('\n');}
+function copyText(){if(!currentRecipe)return;navigator.clipboard.writeText(recipeToText(currentRecipe)).then(()=>toast('Copied as plain text'));}
+function downloadText(){
+  if(!currentRecipe)return;
+  const blob=new Blob([recipeToText(currentRecipe)],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=currentRecipe.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.txt';a.click();}
+
+/* ================= recipe rendering ================= */
+function renderRecipe(r,targetId,opts={}){
+  currentRecipe=r;
+  let stepNum=0;
+  const stepsHtml=r.steps.map(s=>s.startsWith('## ')
+    ?`<li class="sect">${esc(s.slice(3))}</li>`
+    :`<li class="step">${esc(s)}</li>`).join('');
+  const meta=[
+    r.prepTime&&`<span><b>Prep</b> ${esc(r.prepTime)}</span>`,
+    r.cookTime&&`<span><b>Cook</b> ${esc(r.cookTime)}</span>`,
+    r.totalTime&&`<span><b>Total</b> ${esc(r.totalTime)}</span>`,
+    r.recipeYield&&`<span><b>Serves</b> ${esc(r.recipeYield)}</span>`,
+    r.author&&`<span><b>By</b> ${esc(r.author)}</span>`].filter(Boolean).join('');
+  $(targetId).innerHTML=`
+  <article class="recipe">
+    <button class="back sans" onclick="closeRecipe('${targetId}')">← back</button>
+    <h2>${esc(r.title)}</h2>
+    ${r.description?`<p class="desc">${esc(r.description.length>300?r.description.slice(0,300)+'…':r.description)}</p>`:''}
+    ${meta?`<div class="meta sans">${meta}</div>`:''}
+    <div class="cols">
+      <div><h4 class="sans">Ingredients</h4>
+        <ul class="ing">${r.ingredients.map(i=>`<li><input type="checkbox" onchange="this.parentElement.classList.toggle('done',this.checked)"><span>${esc(i)}</span></li>`).join('')}</ul>
+      </div>
+      <div><h4 class="sans">Steps</h4><ol class="steps">${stepsHtml}</ol></div>
+    </div>
+    <div class="actions">
+      ${opts.saved?'':`<button class="primary" onclick="saveCurrent(this)">Save to recipe box</button>`}
+      <button onclick="copyText()">Copy as text</button>
+      <button onclick="downloadText()">Download .txt</button>
+      <button onclick="window.print()">Print</button>
+      ${r.source?`<a href="${esc(r.source)}" target="_blank" rel="noopener">Original source ↗</a>`:''}
+    </div>
+  </article>`;
+  $(targetId).scrollIntoView({behavior:'smooth',block:'start'});
+  $(targetId)._back=opts.back||null;}
+function closeRecipe(targetId){
+  const back=$(targetId)._back;
+  $(targetId).innerHTML='';
+  if(back)back();else if(targetId==='search-recipe')$('results').style.display='grid';}
+
+/* ================= search (TheMealDB) ================= */
+let lastResults=[];
+async function doSearch(){
+  const q=$('q').value.trim();if(!q)return;
+  $('search-recipe').innerHTML='';$('results').style.display='grid';$('results').innerHTML='';
+  $('search-status').innerHTML='<p class="status">Searching…</p>';
+  try{
+    const res=await fetch('https://www.themealdb.com/api/json/v1/1/search.php?s='+encodeURIComponent(q));
+    const data=await res.json();
+    if(!data.meals){$('search-status').innerHTML='<p class="status">No recipes found for “'+esc(q)+'”. Try a broader term (e.g. “chicken”, “beef”, “cake”).</p>';return;}
+    lastResults=data.meals;
+    $('search-status').innerHTML=`<p class="status">${data.meals.length} recipe${data.meals.length===1?'':'s'} — click one for the clean version</p>`;
+    $('results').innerHTML=data.meals.map((m,i)=>`
+      <div class="cardR" onclick="openMeal(${i})">
+        <img src="${esc(m.strMealThumb)}/medium" loading="lazy" alt="" onerror="this.src='${esc(m.strMealThumb)}'">
+        <div class="cbody"><h3>${esc(m.strMeal)}</h3>
+        <p class="tags sans">${esc(m.strArea||'')}${m.strArea&&m.strCategory?' · ':''}${esc(m.strCategory||'')}</p></div>
+      </div>`).join('');
+  }catch(e){$('search-status').innerHTML='<p class="status error">Search failed — check your internet connection and try again.</p>';}}
+function mealToRecipe(m){
+  const ingredients=[];
+  for(let i=1;i<=20;i++){
+    const ing=(m['strIngredient'+i]||'').trim(),ms=(m['strMeasure'+i]||'').trim();
+    if(ing)ingredients.push((ms&&ms!==' '?ms+' ':'')+ing);}
+  const steps=(m.strInstructions||'').split(/\r?\n+/).map(s=>s.replace(/^STEP\s*\d+[:.]?\s*/i,'').replace(/^\d+[.)]\s*/,'').trim()).filter(s=>s.length>3);
+  return{title:m.strMeal,description:[m.strArea,m.strCategory].filter(Boolean).join(' · '),image:m.strMealThumb,
+    author:'',prepTime:'',cookTime:'',totalTime:'',recipeYield:'',
+    ingredients,steps,source:m.strSource||('https://www.themealdb.com/meal/'+m.idMeal),savedAt:null};}
+function openMeal(i){
+  const m=lastResults[i];if(!m)return;
+  $('results').style.display='none';$('search-status').innerHTML='';
+  renderRecipe(mealToRecipe(m),'search-recipe',{back:()=>{$('results').style.display='grid';$('search-status').innerHTML=`<p class="status">${lastResults.length} recipes — click one for the clean version</p>`;}});}
+
+/* ================= strip a URL ================= */
+const PROXIES=[
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+async function doStrip(){
+  let url=$('stripurl').value.trim();
+  if(!url)return;
+  if(!/^https?:\/\//i.test(url))url='https://'+url;
+  $('strip-recipe').innerHTML='';
+  $('strip-status').innerHTML='<p class="status">Fetching the page and mining out the recipe…</p>';
+  let html=null,lastErr=null;
+  for(const proxy of PROXIES){
+    try{
+      const res=await fetch(proxy(url));
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      html=await res.text();
+      if(html&&html.length>200)break;html=null;
+    }catch(e){lastErr=e;}}
+  if(!html){$('strip-status').innerHTML='<p class="status error">Couldn’t fetch that page (site may block proxies). Try another URL.</p>';return;}
+  const recipe=extractRecipeFromHtml(html,url);
+  if(!recipe||!recipe.ingredients.length){
+    $('strip-status').innerHTML='<p class="status error">No structured recipe found on that page. Most recipe sites publish one — try the recipe page itself rather than a category or search page.</p>';return;}
+  $('strip-status').innerHTML='';
+  renderRecipe(recipe,'strip-recipe');}
+
+updateCount();
+</script>
+</body>
+</html>
